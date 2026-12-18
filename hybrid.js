@@ -19,7 +19,7 @@ const cases=[
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){data=null}
 if(!data)data={day:1,hour:9,fuel:100,condition:100,weather:"晴れ",talked:[],visits:[],events:0,activeCase:"001",progress:{},solved:[],logs:[],current:"office"};
-data.hour=data.hour??9;data.fuel=data.fuel??100;data.condition=data.condition??100;data.talked=data.talked||[];
+data.hour=data.hour??9;data.fuel=data.fuel??100;data.condition=data.condition??100;data.weather=data.weather||"晴れ";data.talked=data.talked||[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
