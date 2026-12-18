@@ -12,14 +12,14 @@ const places=[
  {id:"osanbashi",name:"大さん橋",area:"港・展望デッキ",desc:"港を一望できる。遠くからの観察に適した場所。",event:"海側のデッキで、同じ時刻に現れる人物の目撃談を得た。"}
 ];
 const cases=[
- {id:"001",title:"青い封筒の行方",level:"初級",brief:"みなとみらい周辺で見つかった空の封筒。誰が、何のために置いたのか。",clues:[{place:"minatomirai",text:"封筒の端に青い繊維が付着している。"}, {place:"kannai",text:"メモの紙質が、関内の文具店で扱う限定品と一致する。"}, {place:"china",text:"青い傘の客が、封筒を探していたという証言。"}],answer:"封筒を探していた青い傘の客が、関内で書いたメモを落とした。",solved:false},
- {id:"002",title:"消えた展示カタログ",level:"初級",brief:"赤レンガ倉庫のイベントで、展示カタログが一冊見当たらない。",clues:[{place:"redbrick",text:"閉場後、スタッフがカタログを抱えた人物を見た。"}, {place:"sakuragi",text:"古書店主が、同じ表紙のカタログを探す客を覚えている。"}, {place:"station",text:"駅の案内所に、カタログの落とし物が届けられている。"}],answer:"持ち出されたのではなく、駅の案内所に落とし物として届けられていた。",solved:false},
- {id:"003",title:"港の目撃時刻",level:"中級",brief:"大さん橋で寄せられた目撃情報。時刻の食い違いを整理しよう。",clues:[{place:"osanbashi",text:"目撃者は夕方の港で同じ人物を見た。"}, {place:"yamashita",text:"紙片には目撃証言より30分早い時刻が記されている。"}, {place:"minatomirai",text:"遊歩道のイベント記録に、時刻を裏付ける記載がある。"}],answer:"紙片の時刻とイベント記録を照合すると、目撃時刻の記憶違いが分かる。",solved:false}
+ {id:"001",title:"青い封筒の行方",level:"初級",brief:"みなとみらい周辺で見つかった空の封筒。誰が、何のために置いたのか。",clues:[{place:"minatomirai",text:"封筒の端に青い繊維が付着している。"}, {place:"kannai",text:"メモの紙質が、関内の文具店で扱う限定品と一致する。"}, {place:"china",text:"青い傘の客が、封筒を探していたという証言。"}],answer:"封筒を探していた青い傘の客が、関内で書いたメモを落とした。",witness:{place:"china",question:"青い傘の客について詳しく聞く",choices:["客は封筒を探していた。傘の柄には白いテープが巻かれていた。","客は展示カタログを探していた。","客は昨日ではなく一週間前に来た。"],correct:0},solved:false},
+ {id:"002",title:"消えた展示カタログ",level:"初級",brief:"赤レンガ倉庫のイベントで、展示カタログが一冊見当たらない。",clues:[{place:"redbrick",text:"閉場後、スタッフがカタログを抱えた人物を見た。"}, {place:"sakuragi",text:"古書店主が、同じ表紙のカタログを探す客を覚えている。"}, {place:"station",text:"駅の案内所に、カタログの落とし物が届けられている。"}],answer:"持ち出されたのではなく、駅の案内所に落とし物として届けられていた。",witness:{place:"station",question:"カタログの届け出について聞く",choices:["案内所には届いていない。","閉場後に来場者が届け、受付時刻も記録されている。","スタッフが自宅へ持ち帰った。"],correct:1},solved:false},
+ {id:"003",title:"港の目撃時刻",level:"中級",brief:"大さん橋で寄せられた目撃情報。時刻の食い違いを整理しよう。",clues:[{place:"osanbashi",text:"目撃者は夕方の港で同じ人物を見た。"}, {place:"yamashita",text:"紙片には目撃証言より30分早い時刻が記されている。"}, {place:"minatomirai",text:"遊歩道のイベント記録に、時刻を裏付ける記載がある。"}],answer:"紙片の時刻とイベント記録を照合すると、目撃時刻の記憶違いが分かる。",witness:{place:"osanbashi",question:"目撃時刻について詳しく聞く",choices:["目撃者は時計を見ず、船の汽笛を基準に時刻を推測した。","目撃者は正確な時刻を写真に残した。","目撃者はその日は港に来ていない。"],correct:0},solved:false}
 ];
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){data=null}
 if(!data)data={day:1,hour:9,fuel:100,condition:100,weather:"晴れ",talked:[],visits:[],events:0,activeCase:"001",progress:{},solved:[],logs:[],current:"office"};
-data.hour=data.hour??9;data.fuel=data.fuel??100;data.condition=data.condition??100;data.weather=data.weather||"晴れ";data.talked=data.talked||[];
+data.hour=data.hour??9;data.fuel=data.fuel??100;data.condition=data.condition??100;data.weather=data.weather||"晴れ";data.talked=data.talked||[];data.interviews=data.interviews||{};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
@@ -35,13 +35,31 @@ function visit(id,byCar){
  data.events++;note(p.name+"を探索。"+msg);$("hlLocationResult").textContent=msg;persist();
 }
 function advanceTime(hours){data.hour+=hours;while(data.hour>=24){data.hour-=24;data.day++}const weather=["晴れ","くもり","小雨","雨"];data.weather=weather[(data.day+Math.floor(data.hour/6))%weather.length]}
-function talkNpc(){const p=places.find(x=>x.id===data.current);if(!p)return;const lines={"station":"駅員「落とし物は案内所に届くことが多いですよ。届け出の時刻も確認できます。」","minatomirai":"警備員「遊歩道の清掃記録なら管理室にあります。封筒を見た時刻と照合できます。」","sakuragi":"古書店主「探し物なら、見つけた場所と時間を整理するといい。記憶は案外あいまいだからね。」","kannai":"喫茶店員「この辺りの文具店は、紙の種類に詳しいですよ。店名を控えておきますね。」","yamashita":"散歩中の人「海風が強い日は紙片が飛ばされやすい。ベンチの下も見てみて。」","redbrick":"イベント係員「閉場後の忘れ物は、いったん受付に集める決まりです。」","china":"店主「青い傘のお客さんなら、忘れ物を探していましたよ。急いでいる様子でした。」","osanbashi":"案内スタッフ「展望デッキの時計は正確です。時刻の確認なら、ここを基準にできます。」"};const msg=lines[p.id]||"「周囲をよく観察してください。」";const first=!data.talked.includes(p.id);if(first){data.talked.push(p.id);data.events++;note(p.name+"でNPCと会話。"+msg)}$("hlNpcResult").textContent=msg+(first?"\n会話記録を追加しました。":"\n（会話済み）");persist()}
+function talkNpc(){
+ const p=places.find(x=>x.id===data.current);if(!p)return;
+ const c=cases.find(x=>x.id===data.activeCase&&!data.solved.includes(x.id));
+ const witness=c&&c.witness&&c.witness.place===p.id?c.witness:null;
+ const panel=$("hlNpcPanel");
+ if(!witness){const general={"station":"駅員「落とし物は案内所に届くことが多いですよ。届け出の時刻も確認できます。」","minatomirai":"警備員「遊歩道の清掃記録なら管理室にあります。」","sakuragi":"古書店主「記憶はあいまいになる。記録と照合するのが大切だよ。」","kannai":"喫茶店員「この辺りの文具店は紙の種類に詳しいですよ。」","yamashita":"散歩中の人「海風が強い日は紙片が飛ばされやすいですね。」","redbrick":"イベント係員「閉場後の忘れ物は受付に集める決まりです。」","china":"店主「青い傘のお客さんなら、忘れ物を探していましたよ。」","osanbashi":"案内スタッフ「展望デッキの時計は正確です。」"}; $("hlNpcResult").textContent=general[p.id]||"周囲の人に話を聞いた。";note(p.name+"で周辺情報を聞いた。");persist();return;}
+ const done=(data.interviews[c.id]||[]).includes(p.id);
+ $("hlNpcResult").innerHTML="<b>"+esc(witness.question)+"</b><p>"+(done?"この証言は記録済みです。":"質問を選んで証言を確認してください。")+"</p>"+(done?"":witness.choices.map((v,n)=>"<button class=\\"npc-choice\\" onclick=\\"hybridNpcChoice("+n+")\\">"+esc(v)+"</button>").join(""));
+ note(p.name+"で聞き込みを開始。");persist();
+}
+function chooseNpcTopic(index){
+ const p=places.find(x=>x.id===data.current);const c=cases.find(x=>x.id===data.activeCase&&!data.solved.includes(x.id));
+ if(!p||!c||!c.witness||c.witness.place!==p.id)return;
+ if(!data.interviews[c.id])data.interviews[c.id]=[];
+ if(data.interviews[c.id].includes(p.id))return;
+ if(index===c.witness.correct){data.interviews[c.id].push(p.id);data.events++;note("証言を記録："+c.title+"／"+c.witness.choices[index]);$("hlNpcResult").textContent="証言を記録しました。事件ボードで確認できます。";}
+ else{$("hlNpcResult").textContent="その話は今回の記録と一致しないようです。別の質問・証言を確認しましょう。";}
+ persist();
+}
 function refuel(){data.fuel=100;note("事務所でUNIT-01に給油した。");persist();$("hlLocationResult").textContent="給油完了。燃料が満タンになりました。"}
 function acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
 function conclude(id){
  const c=cases.find(x=>x.id===id);if(!c)return;
  const got=caseProgress(c);
- if(got.length<c.clues.length){$("hlRion").textContent="まだ証拠が足りません。必要な場所をすべて調査してから推理しましょう。";return}
+ if(got.length<c.clues.length){$("hlRion").textContent="まだ証拠が足りません。必要な場所をすべて調査してから推理しましょう。";return}if(!c.witness||(data.interviews[c.id]||[]).indexOf(c.witness.place)<0){$("hlRion").textContent="現場の証拠は揃いました。最後に関係者への聞き込みを行い、証言を記録しましょう。";return}
  const options=[c.answer,"現時点の証拠だけでは結論を出せない。追加の聞き込みが必要だ。","別々の出来事であり、互いに関係はない。"];
  const box=$("hlDeduction");
  box.innerHTML="<h3>最終推理｜"+esc(c.title)+"</h3><p>集めた証拠をもとに、最も妥当な結論を選んでください。</p>"+options.map((v,i)=>'<button class="deduction-choice" onclick="hybridChoose('+JSON.stringify(id)+','+i+')">'+esc(v)+'</button>').join("");
@@ -74,6 +92,6 @@ function render(){
  $("hlCaseBoard").innerHTML=cases.map(c=>{const got=caseProgress(c).length;const done=data.solved.includes(c.id);return '<div class="card pad"><div class="row"><b>CASE '+c.id+'｜'+esc(c.title)+'</b><span class="tag">'+(done?"解決":esc(c.level))+'</span></div><p>'+esc(c.brief)+'</p><p class="muted">証拠 '+got+'/'+c.clues.length+' 件</p>'+(done?'<p>解決済み</p>':'<div class="muted">'+c.clues.map(x=>(got&&caseProgress(c).includes(x.place)?"✓ ":"○ ")+esc(places.find(p=>p.id===x.place).name)).join("　")+'</div><div class="btnrow"><button onclick="hybridAccept('+JSON.stringify(c.id)+')">この事件を担当</button><button class="secondary" onclick="hybridConclude('+JSON.stringify(c.id)+')">事件を報告</button></div>')+'</div>'}).join("");
  const here=places.find(p=>p.id===data.current);$("hlNpcPanel").innerHTML=here?"<b>現地の人物｜"+esc(here.name)+"</b><p>周辺の人物に話を聞いて、情報を集めよう。</p><button onclick=\"hybridTalkNpc()\">人物に話を聞く</button><div id=\"hlNpcResult\" class=\"dialog\"></div>":"事務所にいます。行き先を選ぶと、現地の人物と会話できます。";$("hlLog").innerHTML=data.logs.length?data.logs.map(x=>'<div class="muted">'+esc(x)+'</div>').join(""):'<p class="muted">まだ活動記録はありません。</p>';
 }
-window.hybridVisit=(id)=>visit(id,false);window.hybridDriveVisit=(id)=>visit(id,true);window.hybridTalkNpc=talkNpc;window.hybridRefuel=refuel;window.hybridAccept=acceptCase;window.hybridConclude=conclude;window.hybridChoose=chooseDeduction;
+window.hybridVisit=(id)=>visit(id,false);window.hybridDriveVisit=(id)=>visit(id,true);window.hybridTalkNpc=talkNpc;window.hybridNpcChoice=chooseNpcTopic;window.hybridRefuel=refuel;window.hybridAccept=acceptCase;window.hybridConclude=conclude;window.hybridChoose=chooseDeduction;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
 })();
