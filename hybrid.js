@@ -18,7 +18,8 @@ const cases=[
 ];
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){data=null}
-if(!data)data={day:1,visits:[],events:0,activeCase:"001",progress:{},solved:[],logs:[],current:"office"};
+if(!data)data={day:1,hour:9,fuel:100,condition:100,weather:"晴れ",talked:[],visits:[],events:0,activeCase:"001",progress:{},solved:[],logs:[],current:"office"};
+data.hour=data.hour??9;data.fuel=data.fuel??100;data.condition=data.condition??100;data.talked=data.talked||[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
@@ -32,7 +33,7 @@ function visit(id){
  if(c){const clue=c.clues.find(x=>x.place===id&&!caseProgress(c).includes(x.place));if(clue){caseProgress(c).push(id);msg+="【事件 "+c.id+" の証拠】"+clue.text;}}
  data.events++;note(p.name+"を探索。"+msg);$("hlLocationResult").textContent=msg;persist();
 }
-function acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
+function advanceTime(hours){data.hour+=hours;while(data.hour>=24){data.hour-=24;data.day++}const weather=["晴れ","くもり","小雨","雨"];data.weather=weather[(data.day+Math.floor(data.hour/6))%weather.length]}\nfunction talkNpc(){const p=places.find(x=>x.id===data.current);if(!p)return;const lines={"station":"駅員「落とし物は案内所に届くことが多いですよ。届け出の時刻も確認できます。」","minatomirai":"警備員「遊歩道の清掃記録なら管理室にあります。封筒を見た時刻と照合できます。」","sakuragi":"古書店主「探し物なら、見つけた場所と時間を整理するといい。記憶は案外あいまいだからね。」","kannai":"喫茶店員「この辺りの文具店は、紙の種類に詳しいですよ。店名を控えておきますね。」","yamashita":"散歩中の人「海風が強い日は紙片が飛ばされやすい。ベンチの下も見てみて。」","redbrick":"イベント係員「閉場後の忘れ物は、いったん受付に集める決まりです。」","china":"店主「青い傘のお客さんなら、忘れ物を探していましたよ。急いでいる様子でした。」","osanbashi":"案内スタッフ「展望デッキの時計は正確です。時刻の確認なら、ここを基準にできます。」"};const msg=lines[p.id]||"「周囲をよく観察してください。」";const first=!data.talked.includes(p.id);if(first){data.talked.push(p.id);data.events++;note(p.name+"でNPCと会話。"+msg)}$("hlNpcResult").textContent=msg+(first?"\n会話記録を追加しました。":"\n（会話済み）");persist()}\nfunction refuel(){data.fuel=100;note("事務所でUNIT-01に給油した。");persist();$("hlLocationResult").textContent="給油完了。燃料が満タンになりました。"}\nfunction acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
 function conclude(id){
  const c=cases.find(x=>x.id===id);if(!c)return;
  const got=caseProgress(c);
@@ -59,11 +60,11 @@ window.hybridTalk=function(){
 window.hybridRest=function(){data.current="office";data.day++;note("事務所に帰還。資料を整理して次の行動に備えた。");persist();$("hlLocationResult").textContent="事務所に戻りました。ひと息ついて、次の行動を選びましょう。"};
 function render(){
  if(!$("hlLocations"))return;
- $("hlDay").textContent="DAY "+data.day;$("hlVisits").textContent=data.visits.length;$("hlCases").textContent=cases.filter(c=>!data.solved.includes(c.id)).length;$("hlEvents").textContent=data.events;
+ $("hlDay").textContent="DAY "+data.day+" · "+String(data.hour).padStart(2,"0")+":00";$("hlVisits").textContent=data.visits.length;$("hlCases").textContent=cases.filter(c=>!data.solved.includes(c.id)).length;$("hlEvents").textContent=data.events;$("hlWeather").textContent=data.weather;$("hlFuel").textContent=data.fuel+"%";$("hlCondition").textContent=data.condition+"%";
  $("hlLocations").innerHTML=places.map(p=>'<div class="card pad"><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.area)+'</div><p>'+esc(p.desc)+'</p><button onclick="hybridVisit('+JSON.stringify(p.id)+')">ここを探索</button></div>').join("");
  $("hlCaseBoard").innerHTML=cases.map(c=>{const got=caseProgress(c).length;const done=data.solved.includes(c.id);return '<div class="card pad"><div class="row"><b>CASE '+c.id+'｜'+esc(c.title)+'</b><span class="tag">'+(done?"解決":esc(c.level))+'</span></div><p>'+esc(c.brief)+'</p><p class="muted">証拠 '+got+'/'+c.clues.length+' 件</p>'+(done?'<p>解決済み</p>':'<div class="muted">'+c.clues.map(x=>(got&&caseProgress(c).includes(x.place)?"✓ ":"○ ")+esc(places.find(p=>p.id===x.place).name)).join("　")+'</div><div class="btnrow"><button onclick="hybridAccept('+JSON.stringify(c.id)+')">この事件を担当</button><button class="secondary" onclick="hybridConclude('+JSON.stringify(c.id)+')">事件を報告</button></div>')+'</div>'}).join("");
- $("hlLog").innerHTML=data.logs.length?data.logs.map(x=>'<div class="muted">'+esc(x)+'</div>').join(""):'<p class="muted">まだ活動記録はありません。</p>';
+ const here=places.find(p=>p.id===data.current);$("hlNpcPanel").innerHTML=here?"<b>現地の人物｜"+esc(here.name)+"</b><p>周辺の人物に話を聞いて、情報を集めよう。</p><button onclick=\"hybridTalkNpc()\">人物に話を聞く</button><div id=\"hlNpcResult\" class=\"dialog\"></div>":"事務所にいます。行き先を選ぶと、現地の人物と会話できます。";$("hlLog").innerHTML=data.logs.length?data.logs.map(x=>'<div class="muted">'+esc(x)+'</div>').join(""):'<p class="muted">まだ活動記録はありません。</p>';
 }
-window.hybridVisit=visit;window.hybridAccept=acceptCase;window.hybridConclude=conclude;window.hybridChoose=chooseDeduction;
+window.hybridVisit=(id)=>visit(id,false);window.hybridDriveVisit=(id)=>visit(id,true);window.hybridTalkNpc=talkNpc;window.hybridRefuel=refuel;window.hybridAccept=acceptCase;window.hybridConclude=conclude;window.hybridChoose=chooseDeduction;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
 })();
