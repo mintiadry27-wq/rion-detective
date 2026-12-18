@@ -1,0 +1,60 @@
+(() => {
+"use strict";
+const KEY="rion_detective_hybrid_v1";
+const places=[
+ {id:"station",name:"横浜駅",area:"都市の玄関口",desc:"人の流れが絶えない。聞き込みや街の噂を集めやすい。",event:"駅前で落とし物の相談を受けた。持ち主の特徴を聞き、手帳に記録した。"},
+ {id:"minatomirai",name:"みなとみらい",area:"湾岸エリア",desc:"オフィスと観光地が並ぶ。仕事帰りの目撃情報が集まる。",event:"遊歩道で不審な封筒を見つけた。中身は空だが、封筒の端に青い繊維が付着している。"},
+ {id:"sakuragi",name:"桜木町",area:"駅前・高架下",desc:"古い街並みと新しい店が混ざる。",event:"古書店の店主が、最近この辺りで同じ人物を何度も見たと話してくれた。"},
+ {id:"kannai",name:"関内",area:"官庁・オフィス街",desc:"記録や書類に関係する手がかりが見つかるかもしれない。",event:"喫茶店で、数日前に忘れられたメモの話を聞いた。"},
+ {id:"yamashita",name:"山下公園",area:"海沿い",desc:"静かな海辺。観察と考察に向いている。",event:"ベンチの近くで、時刻が書かれた小さな紙片を発見した。"},
+ {id:"redbrick",name:"赤レンガ倉庫",area:"観光・イベント",desc:"人が多く、目撃情報が交差する。",event:"イベントスタッフから、閉場後に落とし物を探す人がいたと聞いた。"},
+ {id:"china",name:"中華街",area:"商店街",desc:"店主や常連客との会話から情報を集めよう。",event:"店主が、青い傘を持った客の忘れ物を預かっている。"},
+ {id:"osanbashi",name:"大さん橋",area:"港・展望デッキ",desc:"港を一望できる。遠くからの観察に適した場所。",event:"海側のデッキで、同じ時刻に現れる人物の目撃談を得た。"}
+];
+const cases=[
+ {id:"001",title:"青い封筒の行方",level:"初級",brief:"みなとみらい周辺で見つかった空の封筒。誰が、何のために置いたのか。",clues:[{place:"minatomirai",text:"封筒の端に青い繊維が付着している。"}, {place:"kannai",text:"メモの紙質が、関内の文具店で扱う限定品と一致する。"}, {place:"china",text:"青い傘の客が、封筒を探していたという証言。"}],answer:"封筒を探していた青い傘の客が、関内で書いたメモを落とした。",solved:false},
+ {id:"002",title:"消えた展示カタログ",level:"初級",brief:"赤レンガ倉庫のイベントで、展示カタログが一冊見当たらない。",clues:[{place:"redbrick",text:"閉場後、スタッフがカタログを抱えた人物を見た。"}, {place:"sakuragi",text:"古書店主が、同じ表紙のカタログを探す客を覚えている。"}, {place:"station",text:"駅の案内所に、カタログの落とし物が届けられている。"}],answer:"持ち出されたのではなく、駅の案内所に落とし物として届けられていた。",solved:false},
+ {id:"003",title:"港の目撃時刻",level:"中級",brief:"大さん橋で寄せられた目撃情報。時刻の食い違いを整理しよう。",clues:[{place:"osanbashi",text:"目撃者は夕方の港で同じ人物を見た。"}, {place:"yamashita",text:"紙片には目撃証言より30分早い時刻が記されている。"}, {place:"minatomirai",text:"遊歩道のイベント記録に、時刻を裏付ける記載がある。"}],answer:"紙片の時刻とイベント記録を照合すると、目撃時刻の記憶違いが分かる。",solved:false}
+];
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){data=null}
+if(!data)data={day:1,visits:[],events:0,activeCase:"001",progress:{},solved:[],logs:[],current:"office"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function note(s){data.logs.unshift("DAY "+data.day+"｜"+s);data.logs=data.logs.slice(0,30)}
+function caseProgress(c){return data.progress[c.id]||(data.progress[c.id]=[])}
+function visit(id){
+ const p=places.find(x=>x.id===id);if(!p)return;
+ data.current=id;data.day++;if(!data.visits.includes(id))data.visits.push(id);
+ let msg=p.event;
+ const c=cases.find(x=>x.id===data.activeCase&&!x.solved);
+ if(c){const clue=c.clues.find(x=>x.place===id&&!caseProgress(c).includes(x.place));if(clue){caseProgress(c).push(id);msg+="【事件 "+c.id+" の証拠】"+clue.text;}}
+ data.events++;note(p.name+"を探索。"+msg);persist();
+}
+function acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
+function conclude(id){
+ const c=cases.find(x=>x.id===id);if(!c)return;
+ const got=caseProgress(c);
+ if(got.length<c.clues.length){$("hlRion").textContent="まだ証拠が足りません。現場を回り、残りの手がかりを集めましょう。";return}
+ if(!confirm("集めた証拠を整理し、事件を解決しますか？\\n\\n"+c.answer))return;
+ data.solved.push(id);c.solved=true;note("事件「"+c.title+"」を解決。報酬経験値を獲得。");data.activeCase=cases.find(x=>!data.solved.includes(x.id))?.id||"";persist()
+}
+window.hybridTalk=function(){
+ const c=cases.find(x=>x.id===data.activeCase);
+ let msg="「まずは気になる場所を一つ選んで、現地の様子を確かめましょう。」";
+ if(c){const next=c.clues.find(x=>!caseProgress(c).includes(x.place));msg=next?"「『"+c.title+"』なら、次は"+places.find(p=>p.id===next.place).name+"を調べると手がかりがありそうです。答えを急がず、証拠を揃えましょう。」":"「『"+c.title+"』の証拠は揃いました。事件ボードで報告内容を確認しましょう。」"}
+ if(data.current!=="office")msg="「"+places.find(p=>p.id===data.current).name+"での調査、お疲れさまです。」"+msg;
+ $("hlRion").textContent=msg;note("理諳に相談した。");persist()
+};
+window.hybridRest=function(){data.current="office";data.day++;note("事務所に帰還。資料を整理して次の行動に備えた。");persist();$("hlLocationResult").textContent="事務所に戻りました。ひと息ついて、次の行動を選びましょう。"};
+function render(){
+ if(!$("hlLocations"))return;
+ $("hlDay").textContent="DAY "+data.day;$("hlVisits").textContent=data.visits.length;$("hlCases").textContent=cases.filter(c=>!data.solved.includes(c.id)).length;$("hlEvents").textContent=data.events;
+ $("hlLocations").innerHTML=places.map(p=>'<div class="card pad"><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.area)+'</div><p>'+esc(p.desc)+'</p><button onclick="hybridVisit(\\''+p.id+'\\')">ここを探索</button></div>').join("");
+ $("hlCaseBoard").innerHTML=cases.map(c=>{const got=caseProgress(c).length;const done=data.solved.includes(c.id);return '<div class="card pad"><div class="row"><b>CASE '+c.id+'｜'+esc(c.title)+'</b><span class="tag">'+(done?"解決":esc(c.level))+'</span></div><p>'+esc(c.brief)+'</p><p class="muted">証拠 '+got+'/'+c.clues.length+' 件</p>'+(done?'<p>解決済み</p>':'<div class="muted">'+c.clues.map(x=>(got&&caseProgress(c).includes(x.place)?"✓ ":"○ ")+esc(places.find(p=>p.id===x.place).name)).join("　")+'</div><div class="btnrow"><button onclick="hybridAccept(\\''+c.id+'\\')">この事件を担当</button><button class="secondary" onclick="hybridConclude(\\''+c.id+'\\')">事件を報告</button></div>')+'</div>'}).join("");
+ $("hlLog").innerHTML=data.logs.length?data.logs.map(x=>'<div class="muted">'+esc(x)+'</div>').join(""):'<p class="muted">まだ活動記録はありません。</p>';
+}
+window.hybridVisit=visit;window.hybridAccept=acceptCase;window.hybridConclude=conclude;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
+})();
