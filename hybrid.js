@@ -25,15 +25,19 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function note(s){data.logs.unshift("DAY "+data.day+"｜"+s);data.logs=data.logs.slice(0,30)}
 function caseProgress(c){return data.progress[c.id]||(data.progress[c.id]=[])}
-function visit(id){
+function visit(id,byCar){
  const p=places.find(x=>x.id===id);if(!p)return;
- data.current=id;data.day++;if(!data.visits.includes(id))data.visits.push(id);
+ if(byCar){if(data.fuel<8){$("hlLocationResult").textContent="燃料が足りません。事務所で給油してください。";return}data.fuel-=8;data.condition=Math.max(0,data.condition-1)}
+ data.current=id;advanceTime(byCar?2:1);if(!data.visits.includes(id))data.visits.push(id);
  let msg=p.event;
  const c=cases.find(x=>x.id===data.activeCase&&!x.solved);
  if(c){const clue=c.clues.find(x=>x.place===id&&!caseProgress(c).includes(x.place));if(clue){caseProgress(c).push(id);msg+="【事件 "+c.id+" の証拠】"+clue.text;}}
  data.events++;note(p.name+"を探索。"+msg);$("hlLocationResult").textContent=msg;persist();
 }
-function advanceTime(hours){data.hour+=hours;while(data.hour>=24){data.hour-=24;data.day++}const weather=["晴れ","くもり","小雨","雨"];data.weather=weather[(data.day+Math.floor(data.hour/6))%weather.length]}\nfunction talkNpc(){const p=places.find(x=>x.id===data.current);if(!p)return;const lines={"station":"駅員「落とし物は案内所に届くことが多いですよ。届け出の時刻も確認できます。」","minatomirai":"警備員「遊歩道の清掃記録なら管理室にあります。封筒を見た時刻と照合できます。」","sakuragi":"古書店主「探し物なら、見つけた場所と時間を整理するといい。記憶は案外あいまいだからね。」","kannai":"喫茶店員「この辺りの文具店は、紙の種類に詳しいですよ。店名を控えておきますね。」","yamashita":"散歩中の人「海風が強い日は紙片が飛ばされやすい。ベンチの下も見てみて。」","redbrick":"イベント係員「閉場後の忘れ物は、いったん受付に集める決まりです。」","china":"店主「青い傘のお客さんなら、忘れ物を探していましたよ。急いでいる様子でした。」","osanbashi":"案内スタッフ「展望デッキの時計は正確です。時刻の確認なら、ここを基準にできます。」"};const msg=lines[p.id]||"「周囲をよく観察してください。」";const first=!data.talked.includes(p.id);if(first){data.talked.push(p.id);data.events++;note(p.name+"でNPCと会話。"+msg)}$("hlNpcResult").textContent=msg+(first?"\n会話記録を追加しました。":"\n（会話済み）");persist()}\nfunction refuel(){data.fuel=100;note("事務所でUNIT-01に給油した。");persist();$("hlLocationResult").textContent="給油完了。燃料が満タンになりました。"}\nfunction acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
+function advanceTime(hours){data.hour+=hours;while(data.hour>=24){data.hour-=24;data.day++}const weather=["晴れ","くもり","小雨","雨"];data.weather=weather[(data.day+Math.floor(data.hour/6))%weather.length]}
+function talkNpc(){const p=places.find(x=>x.id===data.current);if(!p)return;const lines={"station":"駅員「落とし物は案内所に届くことが多いですよ。届け出の時刻も確認できます。」","minatomirai":"警備員「遊歩道の清掃記録なら管理室にあります。封筒を見た時刻と照合できます。」","sakuragi":"古書店主「探し物なら、見つけた場所と時間を整理するといい。記憶は案外あいまいだからね。」","kannai":"喫茶店員「この辺りの文具店は、紙の種類に詳しいですよ。店名を控えておきますね。」","yamashita":"散歩中の人「海風が強い日は紙片が飛ばされやすい。ベンチの下も見てみて。」","redbrick":"イベント係員「閉場後の忘れ物は、いったん受付に集める決まりです。」","china":"店主「青い傘のお客さんなら、忘れ物を探していましたよ。急いでいる様子でした。」","osanbashi":"案内スタッフ「展望デッキの時計は正確です。時刻の確認なら、ここを基準にできます。」"};const msg=lines[p.id]||"「周囲をよく観察してください。」";const first=!data.talked.includes(p.id);if(first){data.talked.push(p.id);data.events++;note(p.name+"でNPCと会話。"+msg)}$("hlNpcResult").textContent=msg+(first?"\n会話記録を追加しました。":"\n（会話済み）");persist()}
+function refuel(){data.fuel=100;note("事務所でUNIT-01に給油した。");persist();$("hlLocationResult").textContent="給油完了。燃料が満タンになりました。"}
+function acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
 function conclude(id){
  const c=cases.find(x=>x.id===id);if(!c)return;
  const got=caseProgress(c);
