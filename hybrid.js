@@ -30,15 +30,24 @@ function visit(id){
  let msg=p.event;
  const c=cases.find(x=>x.id===data.activeCase&&!x.solved);
  if(c){const clue=c.clues.find(x=>x.place===id&&!caseProgress(c).includes(x.place));if(clue){caseProgress(c).push(id);msg+="【事件 "+c.id+" の証拠】"+clue.text;}}
- data.events++;note(p.name+"を探索。"+msg);persist();
+ data.events++;note(p.name+"を探索。"+msg);$("hlLocationResult").textContent=msg;persist();
 }
 function acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
 function conclude(id){
  const c=cases.find(x=>x.id===id);if(!c)return;
  const got=caseProgress(c);
- if(got.length<c.clues.length){$("hlRion").textContent="まだ証拠が足りません。現場を回り、残りの手がかりを集めましょう。";return}
- if(!confirm("集めた証拠を整理し、事件を解決しますか？\\n\\n"+c.answer))return;
- data.solved.push(id);c.solved=true;note("事件「"+c.title+"」を解決。報酬経験値を獲得。");data.activeCase=cases.find(x=>!data.solved.includes(x.id))?.id||"";persist()
+ if(got.length<c.clues.length){$("hlRion").textContent="まだ証拠が足りません。必要な場所をすべて調査してから推理しましょう。";return}
+ const options=[c.answer,"現時点の証拠だけでは結論を出せない。追加の聞き込みが必要だ。","別々の出来事であり、互いに関係はない。"];
+ const box=$("hlDeduction");
+ box.innerHTML="<h3>最終推理｜"+esc(c.title)+"</h3><p>集めた証拠をもとに、最も妥当な結論を選んでください。</p>"+options.map((v,i)=>'<button class="deduction-choice" onclick="hybridChoose('+JSON.stringify(id)+','+i+')">'+esc(v)+'</button>').join("");
+ box.classList.remove("hidden");box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function chooseDeduction(id,index){
+ const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;
+ if(index!==0){$("hlRion").textContent="その結論を裏付ける証拠はまだ不足しています。手がかりを読み直して、別の推理を試しましょう。";return}
+ data.solved.push(id);note("事件「"+c.title+"」を推理で解決。報酬を獲得。");
+ data.activeCase=cases.find(x=>!data.solved.includes(x.id))?.id||"";
+ $("hlDeduction").classList.add("hidden");$("hlRion").textContent="事件解決です。証拠を正しく結び付けられました。";persist();
 }
 window.hybridTalk=function(){
  const c=cases.find(x=>x.id===data.activeCase);
@@ -55,6 +64,6 @@ function render(){
  $("hlCaseBoard").innerHTML=cases.map(c=>{const got=caseProgress(c).length;const done=data.solved.includes(c.id);return '<div class="card pad"><div class="row"><b>CASE '+c.id+'｜'+esc(c.title)+'</b><span class="tag">'+(done?"解決":esc(c.level))+'</span></div><p>'+esc(c.brief)+'</p><p class="muted">証拠 '+got+'/'+c.clues.length+' 件</p>'+(done?'<p>解決済み</p>':'<div class="muted">'+c.clues.map(x=>(got&&caseProgress(c).includes(x.place)?"✓ ":"○ ")+esc(places.find(p=>p.id===x.place).name)).join("　")+'</div><div class="btnrow"><button onclick="hybridAccept('+JSON.stringify(c.id)+')">この事件を担当</button><button class="secondary" onclick="hybridConclude('+JSON.stringify(c.id)+')">事件を報告</button></div>')+'</div>'}).join("");
  $("hlLog").innerHTML=data.logs.length?data.logs.map(x=>'<div class="muted">'+esc(x)+'</div>').join(""):'<p class="muted">まだ活動記録はありません。</p>';
 }
-window.hybridVisit=visit;window.hybridAccept=acceptCase;window.hybridConclude=conclude;
+window.hybridVisit=visit;window.hybridAccept=acceptCase;window.hybridConclude=conclude;window.hybridChoose=chooseDeduction;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
 })();
