@@ -39,20 +39,20 @@ function talkNpc(){
  const p=places.find(x=>x.id===data.current);if(!p)return;
  const c=cases.find(x=>x.id===data.activeCase&&!data.solved.includes(x.id));
  const witness=c&&c.witness&&c.witness.place===p.id?c.witness:null;
- const panel=$("hlNpcPanel");
- if(!witness){const general={"station":"駅員「落とし物は案内所に届くことが多いですよ。届け出の時刻も確認できます。」","minatomirai":"警備員「遊歩道の清掃記録なら管理室にあります。」","sakuragi":"古書店主「記憶はあいまいになる。記録と照合するのが大切だよ。」","kannai":"喫茶店員「この辺りの文具店は紙の種類に詳しいですよ。」","yamashita":"散歩中の人「海風が強い日は紙片が飛ばされやすいですね。」","redbrick":"イベント係員「閉場後の忘れ物は受付に集める決まりです。」","china":"店主「青い傘のお客さんなら、忘れ物を探していましたよ。」","osanbashi":"案内スタッフ「展望デッキの時計は正確です。」"}; $("hlNpcResult").textContent=general[p.id]||"周囲の人に話を聞いた。";note(p.name+"で周辺情報を聞いた。");persist();return;}
+ if(!witness){const general={station:"駅員「落とし物は案内所に届くことが多いですよ。」",minatomirai:"警備員「遊歩道の清掃記録なら管理室にあります。」",sakuragi:"古書店主「記録と照合するのが大切だよ。」",kannai:"喫茶店員「この辺りの文具店は紙の種類に詳しいですよ。」",yamashita:"散歩中の人「海風が強い日は紙片が飛ばされやすいですね。」",redbrick:"イベント係員「閉場後の忘れ物は受付に集める決まりです。」",china:"店主「青い傘のお客さんなら、忘れ物を探していましたよ。」",osanbashi:"案内スタッフ「展望デッキの時計は正確です。」"};const msg=general[p.id]||"周囲の人に話を聞いた。";note(p.name+"で周辺情報を聞いた。");persist();$("hlNpcResult").textContent=msg;return;}
  const done=(data.interviews[c.id]||[]).includes(p.id);
- $("hlNpcResult").innerHTML="<b>"+esc(witness.question)+"</b><p>"+(done?"この証言は記録済みです。":"質問を選んで証言を確認してください。")+"</p>"+(done?"":witness.choices.map((v,n)=>"<button class=\\"npc-choice\\" onclick=\\"hybridNpcChoice("+n+")\\">"+esc(v)+"</button>").join(""));
  note(p.name+"で聞き込みを開始。");persist();
+ const result=$("hlNpcResult");if(result)result.innerHTML="<b>"+esc(witness.question)+"</b><p>"+(done?"この証言は記録済みです。":"質問を選んで証言を確認してください。")+"</p>"+(done?"":witness.choices.map((v,n)=>'<button class="npc-choice" onclick="hybridNpcChoice('+n+')">'+esc(v)+'</button>').join(""));
 }
 function chooseNpcTopic(index){
  const p=places.find(x=>x.id===data.current);const c=cases.find(x=>x.id===data.activeCase&&!data.solved.includes(x.id));
  if(!p||!c||!c.witness||c.witness.place!==p.id)return;
  if(!data.interviews[c.id])data.interviews[c.id]=[];
  if(data.interviews[c.id].includes(p.id))return;
- if(index===c.witness.correct){data.interviews[c.id].push(p.id);data.events++;note("証言を記録："+c.title+"／"+c.witness.choices[index]);$("hlNpcResult").textContent="証言を記録しました。事件ボードで確認できます。";}
- else{$("hlNpcResult").textContent="その話は今回の記録と一致しないようです。別の質問・証言を確認しましょう。";}
- persist();
+ let response;
+ if(index===c.witness.correct){data.interviews[c.id].push(p.id);data.events++;note("証言を記録："+c.title+"／"+c.witness.choices[index]);response="証言を記録しました。事件ボードで確認できます。";}
+ else{response="その話は今回の記録と一致しないようです。別の証言を確認しましょう。";}
+ persist();const result=$("hlNpcResult");if(result)result.textContent=response;
 }
 function refuel(){data.fuel=100;note("事務所でUNIT-01に給油した。");persist();$("hlLocationResult").textContent="給油完了。燃料が満タンになりました。"}
 function acceptCase(id){const c=cases.find(x=>x.id===id);if(!c||data.solved.includes(id))return;data.activeCase=id;note("事件「"+c.title+"」の調査を開始。");persist()}
