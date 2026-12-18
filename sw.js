@@ -1,4 +1,4 @@
-const CACHE = 'rion-detective-pwa-v3';
+const CACHE = 'rion-detective-pwa-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './hybrid.js', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
