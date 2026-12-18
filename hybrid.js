@@ -62,6 +62,11 @@ function render(){
  if(!$("hlLocations"))return;
  $("hlDay").textContent="DAY "+data.day+" · "+String(data.hour).padStart(2,"0")+":00";$("hlVisits").textContent=data.visits.length;$("hlCases").textContent=cases.filter(c=>!data.solved.includes(c.id)).length;$("hlEvents").textContent=data.events;$("hlWeather").textContent=data.weather;$("hlFuel").textContent=data.fuel+"%";$("hlCondition").textContent=data.condition+"%";
  $("hlLocations").innerHTML=places.map(p=>'<div class="card pad"><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.area)+'</div><p>'+esc(p.desc)+'</p><button onclick="hybridVisit('+JSON.stringify(p.id)+')">ここを探索</button></div>').join("");
+ document.querySelectorAll("#hlLocations .card").forEach((card,index)=>{
+  if(card.querySelector(".car-travel"))return;
+  const p=places[index];if(!p)return;
+  const b=document.createElement("button");b.className="secondary car-travel";b.textContent="UNIT-01で移動";b.onclick=()=>visit(p.id,true);card.appendChild(b);
+ });
  $("hlCaseBoard").innerHTML=cases.map(c=>{const got=caseProgress(c).length;const done=data.solved.includes(c.id);return '<div class="card pad"><div class="row"><b>CASE '+c.id+'｜'+esc(c.title)+'</b><span class="tag">'+(done?"解決":esc(c.level))+'</span></div><p>'+esc(c.brief)+'</p><p class="muted">証拠 '+got+'/'+c.clues.length+' 件</p>'+(done?'<p>解決済み</p>':'<div class="muted">'+c.clues.map(x=>(got&&caseProgress(c).includes(x.place)?"✓ ":"○ ")+esc(places.find(p=>p.id===x.place).name)).join("　")+'</div><div class="btnrow"><button onclick="hybridAccept('+JSON.stringify(c.id)+')">この事件を担当</button><button class="secondary" onclick="hybridConclude('+JSON.stringify(c.id)+')">事件を報告</button></div>')+'</div>'}).join("");
  const here=places.find(p=>p.id===data.current);$("hlNpcPanel").innerHTML=here?"<b>現地の人物｜"+esc(here.name)+"</b><p>周辺の人物に話を聞いて、情報を集めよう。</p><button onclick=\"hybridTalkNpc()\">人物に話を聞く</button><div id=\"hlNpcResult\" class=\"dialog\"></div>":"事務所にいます。行き先を選ぶと、現地の人物と会話できます。";$("hlLog").innerHTML=data.logs.length?data.logs.map(x=>'<div class="muted">'+esc(x)+'</div>').join(""):'<p class="muted">まだ活動記録はありません。</p>';
 }
